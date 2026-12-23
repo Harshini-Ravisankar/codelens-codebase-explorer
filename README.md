@@ -1,1 +1,141 @@
-# codelens-codebase-explorer
+# CodeLens
+
+CodeLens is a portfolio project for exploring GitHub codebases. The monorepo
+keeps a React frontend separate from a Python API. It includes a backend health
+endpoint, a small frontend status display, and a bounded Python service for
+ingesting public GitHub repository files.
+
+AST analysis is available as a standalone backend service. User authentication,
+database integration, dependency graphs, and AI features are not implemented
+yet. Repository ingestion and analysis read source files as text; they never
+execute, install, or import code from an analyzed repository.
+
+## Architecture
+
+- **Frontend (`frontend/`):** React, TypeScript, Vite, Tailwind CSS, and ESLint.
+  It requests backend status from `GET /api/health`.
+- **Backend (`backend/`):** FastAPI provides the API, Pytest runs tests, and
+  CORS is configured for local frontend development. A Python service fetches
+  public GitHub metadata and supported files through the official REST API.
+  A separate Python AST analyzer extracts source structure without executing it.
+- **Future direction:** Dependency graphs and software metrics can build on
+  the preserved import data and qualified symbols. PostgreSQL, Tree-sitter, and
+  AI retrieval are not part of this setup.
+
+## Windows setup (PowerShell)
+
+Prerequisites: Node.js and Python 3.13 installed. From the repository root:
+
+```powershell
+Copy-Item .env.example backend\.env
+Copy-Item .env.example frontend\.env
+py -3.13 -m venv backend\.venv
+.\backend\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r backend\requirements.txt
+npm.cmd --prefix frontend install
+```
+
+If PowerShell prevents virtual environment activation, run the environment's
+Python directly instead:
+
+```powershell
+backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+```
+
+The `.env` files contain local development settings only. Do not commit them.
+`.env.example` is the safe template.
+
+## Run the application
+
+Open two PowerShell terminals at the repository root.
+
+**Terminal 1 — backend:**
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --env-file .env
+```
+
+The API is available at `http://localhost:8000`; its health endpoint is
+`http://localhost:8000/api/health`.
+
+**Terminal 2 — frontend:**
+
+```powershell
+npm.cmd --prefix frontend run dev
+```
+
+Open the local URL printed by Vite (by default, `http://localhost:5173`). On
+this Windows setup, use `npm.cmd` if PowerShell blocks the `npm` script.
+
+## Repository ingestion
+
+The current ingestion service is a backend Python service, not an HTTP endpoint
+or frontend feature. It accepts canonical public `https://github.com/owner/repo`
+URLs and `.git`/trailing-slash variants. It resolves the default branch to a
+commit SHA, then reads Python files, README files, `requirements.txt`, and
+`pyproject.toml` through approved `api.github.com` endpoints.
+
+The service filters generated directories, symlinks, submodules, binary files,
+and common secret/config files. It enforces file, byte, API-request, and timeout
+limits. Configure optional limits and `GITHUB_TOKEN` in the ignored
+`backend/.env`; see [`.env.example`](.env.example). It does not execute files
+from analyzed repositories.
+
+Run the manual Windows check from the repository root after setting up the
+backend environment:
+
+```powershell
+.\backend\.venv\Scripts\python.exe backend\scripts\verify_repository_ingestion.py https://github.com/octocat/Hello-World
+```
+
+The script prints the pinned commit, selected file paths, sizes, and short
+escaped content previews. See [`docs/development-setup.md`](docs/development-setup.md)
+for the full setup and configuration details.
+
+## Python source analysis
+
+The standalone analyzer uses Python's built-in `ast` module to report
+functions, methods, classes, parameters, imports, module variables, syntactic
+calls, and source locations. Call expressions are not resolved to runtime
+relationships. Results are typed and JSON-serializable. The analyzer applies
+source byte, line-count, and syntax-tree node limits and does not execute
+analyzed code.
+
+Run the included local fixture report from the repository root:
+
+```powershell
+.\backend\.venv\Scripts\python.exe backend\scripts\verify_python_analysis.py
+```
+
+Analyze a local Python file:
+
+```powershell
+.\backend\.venv\Scripts\python.exe backend\scripts\verify_python_analysis.py path\to\file.py
+```
+
+Optionally ingest and analyze Python files from a public GitHub repository:
+
+```powershell
+.\backend\.venv\Scripts\python.exe backend\scripts\verify_python_analysis.py --repository-url https://github.com/owner/repository
+```
+
+## Verification
+
+Run these commands from the repository root:
+
+```powershell
+Set-Location backend
+..\.venv\Scripts\python.exe -m pytest
+Set-Location ..
+npm.cmd --prefix frontend run lint
+npm.cmd --prefix frontend run build
+```
+
+## Project guidance
+
+See [`.github/copilot-instructions.md`](.github/copilot-instructions.md) for
+project goals, coding conventions, and safety rules. See
+[`docs/development-setup.md`](docs/development-setup.md) for virtual
+environment and local configuration details.
