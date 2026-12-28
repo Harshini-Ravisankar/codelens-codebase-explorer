@@ -168,6 +168,33 @@ npm.cmd --prefix frontend run build
 }
 ```
 
+## Frontend dashboard
+
+The React frontend provides a repository submission workspace and three working
+views:
+
+- **Overview:** repository metadata, coverage, summary statistics, entry points,
+  and analysis warnings.
+- **File Explorer:** searchable hierarchical repository paths and typed AST
+  details for the files returned by the backend.
+- **Dependency Insights:** sortable file metrics, circular groups, PageRank
+  rankings, import findings, components, and dependency ordering.
+
+The dashboard connects to `GET /api/health`, `GET /api/capabilities`, and
+`POST /api/analyze`. Set `VITE_API_BASE_URL` for a different local or deployed
+backend origin. The UI does not receive or render raw source content.
+
+Interactive dependency graphs, AI assistance, advanced code metrics, and
+developer onboarding remain planned sections and are not implemented.
+
+Frontend tests use Vitest and React Testing Library with mocked API responses:
+
+```powershell
+npm.cmd --prefix frontend test
+npm.cmd --prefix frontend run lint
+npm.cmd --prefix frontend run build
+```
+
 The response identifies the repository and pinned commit, reports repository
 and Python file coverage, lists file-level AST results, and includes dependency
 graph nodes, edges, cycles, external imports, unresolved imports, PageRank
