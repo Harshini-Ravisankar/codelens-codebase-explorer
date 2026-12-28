@@ -416,6 +416,11 @@ class RepositoryService:
                 full_name=f"{owner}/{name}",
                 default_branch=default_branch,
                 is_private=False,
+                description=(
+                    payload["description"]
+                    if isinstance(payload.get("description"), str)
+                    else None
+                ),
             )
         except ValidationError as error:
             raise GitHubAPIError("GitHub returned invalid repository metadata.") from error

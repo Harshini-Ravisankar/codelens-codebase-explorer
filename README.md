@@ -158,6 +158,74 @@ npm.cmd --prefix frontend run lint
 npm.cmd --prefix frontend run build
 ```
 
+## Unified analysis API
+
+`POST /api/analyze` accepts a public GitHub repository URL:
+
+```json
+{
+  "repository_url": "https://github.com/owner/repository"
+}
+```
+
+The response identifies the repository and pinned commit, reports repository
+and Python file coverage, lists file-level AST results, and includes dependency
+graph nodes, edges, cycles, external imports, unresolved imports, PageRank
+rankings, and analysis warnings. Raw source content is not returned.
+
+The pipeline uses the existing repository ingestion, Python AST, and dependency
+graph services. It first retrieves the immutable commit snapshot, analyzes only
+supported Python files, and constructs the graph from those typed results.
+Individual syntax errors remain in the file-level results while successful files
+continue to analyze.
+
+`GET /api/health` reports API availability. `GET /api/capabilities` reports
+supported languages and non-sensitive limits and features. Swagger
+documentation is available at `/docs`.
+
+All API errors use a stable JSON envelope:
+
+```json
+{
+  "error": {
+    "code": "INVALID_REPOSITORY_URL",
+    "message": "Provide a valid public HTTPS GitHub repository URL."
+  }
+}
+```
+
+## Resource controls and deployment
+
+The backend supports conservative environment-configurable limits:
+
+- `CODELENS_MAX_CONCURRENT_ANALYSES`, default `1`
+- `CODELENS_ANALYSIS_TIMEOUT_SECONDS`, default `30`
+- `CODELENS_MAX_REQUEST_BODY_BYTES`, default `16384`
+- `CODELENS_RATE_LIMIT_REQUESTS`, default `10`
+- `CODELENS_RATE_LIMIT_WINDOW_SECONDS`, default `60`
+- `CODELENS_CACHE_TTL_SECONDS`, default `300`
+- `CODELENS_CACHE_MAX_ENTRIES`, default `32`
+- `CODELENS_CACHE_MAX_BYTES`, default `8388608`
+
+The existing `CODELENS_*` repository and GitHub timeout variables remain in
+effect. Successful analyses are cached by normalized repository identity and
+pinned commit SHA. Failed analyses are never cached. Cache entries expire and
+are evicted by entry count or estimated serialized byte size.
+
+The cache and rate limiter are process-local. They reset when a Render service
+restarts or scales to another process and are intended for a single-worker
+portfolio deployment. Forwarded IP headers are not trusted; the direct client
+address is used. Synchronous repository and static-analysis work is run in a
+thread executor, while the FastAPI event loop remains responsive. Cancelling
+an async deadline wait does not terminate already-running synchronous work;
+the concurrency slot remains occupied until that work finishes.
+
+The initial deployment remains a free Render static frontend and free Render
+web backend design. No PostgreSQL, Redis, pgvector, persistent disk, Docker,
+NumPy, SciPy, or paid service is required. Do not report cache or rate-limit
+state as durable or deployment-wide. Remaining memory and cold-start behavior
+should be measured before production tuning.
+
 ## Project guidance
 
 See [`.github/copilot-instructions.md`](.github/copilot-instructions.md) for

@@ -94,3 +94,27 @@ Set-Location ..
 npm.cmd --prefix frontend run lint
 npm.cmd --prefix frontend run build
 ```
+
+## Unified local API
+
+Start FastAPI and keep the terminal open:
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --env-file .env
+```
+
+Open Swagger at `http://localhost:8000/docs`.
+
+In another PowerShell terminal, run:
+
+```powershell
+Set-Location "C:\Users\Harshini Ravisankar\OneDrive\Desktop\Harshini_CodeLens\codelens-codebase-explorer"
+.\backend\.venv\Scripts\python.exe backend\scripts\verify_unified_api.py
+.\backend\.venv\Scripts\python.exe backend\scripts\verify_unified_api.py --repository-url https://github.com/octocat/Hello-World
+```
+
+The first command checks health, capabilities, and an invalid URL. The optional
+repository command performs live GitHub access only when explicitly requested.
+Choose a small public Python repository that fits the configured file and byte
+limits; the repository's live results are not hard-coded or fabricated.

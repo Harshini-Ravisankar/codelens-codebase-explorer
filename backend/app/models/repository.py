@@ -20,6 +20,7 @@ class RepositoryMetadata(BaseModel):
     full_name: str
     default_branch: str
     is_private: bool
+    description: str | None = None
 
 
 class RepositoryFile(BaseModel):
