@@ -5,10 +5,11 @@ keeps a React frontend separate from a Python API. It includes a backend health
 endpoint, a small frontend status display, and a bounded Python service for
 ingesting public GitHub repository files.
 
-AST analysis is available as a standalone backend service. User authentication,
-database integration, dependency graphs, and AI features are not implemented
-yet. Repository ingestion and analysis read source files as text; they never
-execute, install, or import code from an analyzed repository.
+AST analysis and file-level dependency graphs are available as standalone
+backend services. User authentication, database integration, graph
+visualization, and AI features are not implemented yet. Repository ingestion
+and analysis read source files as text; they never execute, install, or import
+code from an analyzed repository.
 
 ## Architecture
 
@@ -17,10 +18,12 @@ execute, install, or import code from an analyzed repository.
 - **Backend (`backend/`):** FastAPI provides the API, Pytest runs tests, and
   CORS is configured for local frontend development. A Python service fetches
   public GitHub metadata and supported files through the official REST API.
-  A separate Python AST analyzer extracts source structure without executing it.
-- **Future direction:** Dependency graphs and software metrics can build on
-  the preserved import data and qualified symbols. PostgreSQL, Tree-sitter, and
-  AI retrieval are not part of this setup.
+  A separate Python AST analyzer extracts source structure, and a NetworkX
+  service resolves imports and computes file-level graph metrics without
+  executing analyzed code.
+- **Future direction:** Graph visualization and software metrics can build on
+  the graph results. PostgreSQL, Tree-sitter, and AI retrieval are not part of
+  this setup.
 
 ## Windows setup (PowerShell)
 
@@ -120,6 +123,28 @@ Optionally ingest and analyze Python files from a public GitHub repository:
 ```powershell
 .\backend\.venv\Scripts\python.exe backend\scripts\verify_python_analysis.py --repository-url https://github.com/owner/repository
 ```
+
+## Dependency graph
+
+The standalone dependency service consumes Python AST results and creates
+directed file imports, preserving import occurrences and source lines. It also
+reports cycles, components, dependency counts, topological order when
+available, and PageRank as a heuristic. See
+[`docs/dependency-resolution.md`](docs/dependency-resolution.md) for import
+resolution rules, limitations, and algorithm complexity.
+
+Run the deterministic sample repository report:
+
+```powershell
+.\backend\.venv\Scripts\python.exe backend\scripts\verify_dependency_graph.py
+```
+
+The dependency graph uses NetworkX for graph construction, components,
+topological sorting, and other structural operations. PageRank is implemented
+with a small iterative standard-library algorithm rather than NetworkX's
+SciPy-backed numerical implementation. This avoids a NumPy/SciPy requirement
+and keeps the backend lighter for the project's small repository limits and free
+hosting target. Measured memory or hosting performance claims are not made.
 
 ## Verification
 

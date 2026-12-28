@@ -14,13 +14,21 @@ student.
 Keep the frontend and backend responsibilities separate:
 
 - **Frontend:** React, TypeScript, Vite, and Tailwind CSS handle the user
-  interface. Use React Flow for dependency graph visualization when that
-  feature is implemented.
+  interface. Render free static-site deployment is the target. Use React Flow
+  for dependency graph visualization when that feature is implemented.
 - **Backend:** Python and FastAPI handle API endpoints and codebase analysis.
-  Use Python's AST for static analysis and NetworkX for dependency graph
-  operations where appropriate.
-- **Future technologies:** PostgreSQL, Tree-sitter, and AI retrieval are
-  planned additions, not assumptions about the current implementation.
+  Render free web-service deployment is the target, with a 512 MB memory budget.
+  Use Python's AST for static analysis and lightweight NetworkX graph operations
+  where appropriate.
+- **Initial release:** Do not require PostgreSQL, Redis, pgvector, persistent
+  disks, or other paid infrastructure. Use bounded temporary in-memory caching.
+- **Repository input:** Use the GitHub REST API with an optional backend-only
+  `GITHUB_TOKEN`. Never expose credentials through frontend code or API output.
+- **Future AI integration:** Configure Gemini through backend-only
+  `GEMINI_API_KEY` and `GEMINI_MODEL` environment variables. Prefer lightweight
+  keyword and symbol-based source retrieval rather than local embedding models.
+- **Analysis independence:** Static repository analysis must remain functional
+  without AI availability.
 
 Keep API contracts explicit. Frontend components should focus on presentation
 and user interaction; analysis and repository processing belong in backend
@@ -43,10 +51,15 @@ modules.
 
 - Make only changes needed for the current task; do not implement unrelated or
   future features.
-- Treat analyzed repositories and their contents as untrusted input. Analyze
-  source statically; **never execute code from an analyzed repository**.
+- Treat analyzed repositories and all retrieved source content as untrusted.
+  Analyze source statically; **never execute, install, or import code from an
+  analyzed repository**.
 - Never hardcode credentials, tokens, or other secrets. Do not add or commit
   `.env` files; use an appropriate local environment configuration instead.
+  All API credentials must remain exclusively on the backend.
+- Keep dependencies lightweight and implementation readable. Bound repository
+  files, bytes, requests, cache entries, concurrency, and request timeouts.
+- Preserve automated test coverage and add focused tests for new behavior.
 - Validate changes using the smallest relevant existing test, lint, or build
   commands. Do not claim a check passed unless it was actually executed.
 - After each task, report changed files, tests and verification commands that
